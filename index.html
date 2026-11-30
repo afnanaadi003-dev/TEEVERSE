@@ -1,0 +1,2715 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  Search,
+  ShoppingBag,
+  X,
+  Plus,
+  Minus,
+  Trash2,
+  ZoomIn,
+  ZoomOut,
+  Volume2,
+  VolumeX,
+  Play,
+  Pause,
+  Sparkles,
+  CheckCircle2,
+  CreditCard,
+  ShieldCheck,
+  Code2,
+  Store,
+  Copy,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
+  Layers,
+  Tag,
+  Receipt,
+  Terminal,
+  FileCode2,
+  Film,
+  Eye,
+  ArrowUpRight,
+  Palette,
+} from 'lucide-react';
+
+/**
+ * ============================================================================
+ * TEEVERSE 1000 (TVS-1000) — INTERACTIVE STOREFRONT & FULL-STACK SHOWCASE
+ * ============================================================================
+ * Features:
+ * 1. Custom SVG Logo combining geometric t-shirt & collar silhouette + TVS-1000 badge
+ * 2. 5 Persistent Themes: Cotton White, Midnight Black, Navy Classic, Earthy Olive, Burgundy Luxe
+ * 3. Deterministic 1,000-Item Catalog (TVS-0001 to TVS-1000) across 4 categories & 20 pages (50/page)
+ * 4. Interactive Product Detail Modal with 5 Pexels-sourced high-res fashion views, zoom toggle,
+ *    motion showcase player, Web Audio ambient lo-fi synth with mute/unmute, GSM & wash care
+ * 5. Slide-over Cart Drawer with promo codes (TEE10, TVS1000), card checkout & instant receipt
+ * 6. "Repo & Setup" tab containing Next.js App Router, Prisma schema, prisma/seed.ts,
+ *    Pexels & Stripe integration code, .env.example, README.md, and Git push commands
+ * ============================================================================
+ */
+
+const THEMES = {
+  cottonWhite: {
+    id: 'cottonWhite',
+    name: 'Cotton White',
+    swatch: '#FFFFFF',
+    accentSwatch: '#C59B27',
+    bg: '#FFFFFF',
+    surface: '#F9F8F5',
+    surfaceAlt: '#F1EFEA',
+    text: '#1C1C1E',
+    textMuted: '#5C5C63',
+    accent: '#B68A1E',
+    accentText: '#FFFFFF',
+    border: '#E5E2DC',
+    badgeBg: '#FAF3DF',
+    badgeText: '#8E6910',
+    shadow: '0 10px 30px -12px rgba(28, 28, 30, 0.08)',
+  },
+  midnightBlack: {
+    id: 'midnightBlack',
+    name: 'Midnight Black',
+    swatch: '#0B0D10',
+    accentSwatch: '#10F5A8',
+    bg: '#0B0D10',
+    surface: '#14181F',
+    surfaceAlt: '#1C222B',
+    text: '#F4F7F9',
+    textMuted: '#9BA5B4',
+    accent: '#10F5A8',
+    accentText: '#06120D',
+    border: '#252C38',
+    badgeBg: 'rgba(16, 245, 168, 0.12)',
+    badgeText: '#10F5A8',
+    shadow: '0 14px 34px -12px rgba(0, 0, 0, 0.65)',
+  },
+  navyClassic: {
+    id: 'navyClassic',
+    name: 'Navy Classic',
+    swatch: '#0D1F3C',
+    accentSwatch: '#F59E0B',
+    bg: '#0D1F3C',
+    surface: '#152B4F',
+    surfaceAlt: '#1D3864',
+    text: '#FFFFFF',
+    textMuted: '#B8C7E0',
+    accent: '#F59E0B',
+    accentText: '#111827',
+    border: '#274373',
+    badgeBg: 'rgba(245, 158, 11, 0.16)',
+    badgeText: '#FBBF24',
+    shadow: '0 14px 34px -12px rgba(5, 12, 26, 0.6)',
+  },
+  earthyOlive: {
+    id: 'earthyOlive',
+    name: 'Earthy Olive',
+    swatch: '#F3EFE4',
+    accentSwatch: '#4A5D23',
+    bg: '#F3EFE4',
+    surface: '#E8E2D2',
+    surfaceAlt: '#DDD5C0',
+    text: '#2B1E16',
+    textMuted: '#5D4C40',
+    accent: '#4A5D23',
+    accentText: '#F8F6F0',
+    border: '#D1C8B2',
+    badgeBg: 'rgba(74, 93, 35, 0.13)',
+    badgeText: '#3B4B1B',
+    shadow: '0 10px 28px -12px rgba(43, 30, 22, 0.12)',
+  },
+  burgundyLuxe: {
+    id: 'burgundyLuxe',
+    name: 'Burgundy Luxe',
+    swatch: '#3B0D18',
+    accentSwatch: '#F7C59F',
+    bg: '#3B0D18',
+    surface: '#4E1322',
+    surfaceAlt: '#61192B',
+    text: '#FDE7D9',
+    textMuted: '#E3B9A3',
+    accent: '#D8DEE9',
+    accentText: '#2A0710',
+    border: '#732136',
+    badgeBg: 'rgba(247, 197, 159, 0.15)',
+    badgeText: '#F7C59F',
+    shadow: '0 14px 34px -12px rgba(24, 3, 9, 0.65)',
+  },
+};
+
+const CATEGORIES = [
+  'All Categories',
+  'Collar-In T-Shirts (Polo & Mandarin)',
+  'Collar-Off T-Shirts (Crew & V-Neck)',
+  'Active & Dry-Fit Tees',
+  'Combo Packs',
+];
+
+const COLLAR_TYPES = ['All', 'Collar-In', 'Collar-Off'];
+const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+const FABRICS = ['All', '100% Cotton', 'Pique Cotton', 'Jersey', 'Dry-Fit'];
+
+// Curated Pexels photography & video assets across t-shirt styles, details, and textures
+const PEXELS_MEDIA = {
+  poloFront: [
+    'https://images.pexels.com/photos/1232459/pexels-photo-1232459.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1043474/pexels-photo-1043474.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1681010/pexels-photo-1681010.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  ],
+  crewFront: [
+    'https://images.pexels.com/photos/428338/pexels-photo-428338.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/6311392/pexels-photo-6311392.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1183266/pexels-photo-1183266.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/769733/pexels-photo-769733.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  ],
+  activeFront: [
+    'https://images.pexels.com/photos/2294361/pexels-photo-2294361.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/416778/pexels-photo-416778.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  ],
+  comboFront: [
+    'https://images.pexels.com/photos/5698851/pexels-photo-5698851.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/5709661/pexels-photo-5709661.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/325876/pexels-photo-325876.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/996329/pexels-photo-996329.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  ],
+  backDesign: [
+    'https://images.pexels.com/photos/1300550/pexels-photo-1300550.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1124468/pexels-photo-1124468.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/6311652/pexels-photo-6311652.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1656684/pexels-photo-1656684.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  ],
+  collarCloseUp: [
+    'https://images.pexels.com/photos/298863/pexels-photo-298863.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/934070/pexels-photo-934070.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1342609/pexels-photo-1342609.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/845434/pexels-photo-845434.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  ],
+  fabricTexture: [
+    'https://images.pexels.com/photos/3735641/pexels-photo-3735641.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/6850606/pexels-photo-6850606.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/461428/pexels-photo-461428.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/5885840/pexels-photo-5885840.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  ],
+  modelLook: [
+    'https://images.pexels.com/photos/1040945/pexels-photo-1040945.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1484794/pexels-photo-1484794.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1819483/pexels-photo-1819483.jpeg?auto=compress&cs=tinysrgb&w=1200',
+    'https://images.pexels.com/photos/1926769/pexels-photo-1926769.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  ],
+  showcaseVideos: [
+    'https://videos.pexels.com/video-files/3209828/3209828-uhd_2560_1440_25fps.mp4',
+    'https://videos.pexels.com/video-files/4761433/4761433-uhd_2560_1440_25fps.mp4',
+    'https://videos.pexels.com/video-files/5319091/5319091-uhd_2560_1440_25fps.mp4',
+  ],
+};
+
+// Deterministic 1,000-item catalog generator (TVS-0001 to TVS-1000)
+const SUB_STYLES = {
+  'Collar-In T-Shirts (Polo & Mandarin)': [
+    'Classic Pique Polo',
+    'Zipper Placket Polo',
+    'Knitted Rib Polo',
+    'Mandarin Collar Tee',
+    'Oversized Rugby Polo',
+  ],
+  'Collar-Off T-Shirts (Crew & V-Neck)': [
+    'Heavyweight Crew Tee',
+    'Deep V-Neck Tee',
+    'Drop-Shoulder Boxy Tee',
+    'Minimalist Print Tee',
+    '3-Button Henley Tee',
+  ],
+  'Active & Dry-Fit Tees': [
+    'AeroMesh Dry-Fit Crew',
+    'ProVent Collar Polo',
+    'PulseFlex Athletic Tee',
+    'SprintDry Mandarin Tee',
+    'CoreSweat Raglan Tee',
+  ],
+  'Combo Packs': [
+    '3-Pack Core Essentials',
+    '5-Pack Studio Rotation',
+    '3-Pack Polo Capsule',
+    '5-Pack Streetwear Vault',
+    '3-Pack Gym Performance',
+  ],
+};
+
+const COLOR_NAMES = [
+  'Alabaster',
+  'Obsidian',
+  'Deep Marine',
+  'Moss Olive',
+  'Wine Berry',
+  'Sandstone',
+  'Slate Mist',
+  'Cobalt Pulse',
+  'Espresso Roast',
+  'Ivory Chalk',
+];
+
+const ADJECTIVES = [
+  'Vanguard',
+  'Aether',
+  'Monolith',
+  'Kinetix',
+  'Solstice',
+  'Cinder',
+  'Vesper',
+  'Strata',
+  'Apex',
+  'Nori',
+  'Boreal',
+  'Loom',
+];
+
+const GENDERS = ['Men', 'Women', 'Unisex'];
+
+function generateCatalog() {
+  const items = [];
+  for (let i = 1; i <= 1000; i++) {
+    const idCode = `TVS-${String(i).padStart(4, '0')}`;
+
+    let category;
+    let collarType;
+    let fabric;
+    let gsm;
+    let basePrice;
+
+    if (i <= 350) {
+      category = 'Collar-In T-Shirts (Polo & Mandarin)';
+      collarType = 'Collar-In';
+      fabric = i % 3 === 0 ? '100% Cotton' : 'Pique Cotton';
+      gsm = 210 + ((i * 7) % 50); // 210 - 259 GSM
+      basePrice = 38 + (i % 24);
+    } else if (i <= 700) {
+      category = 'Collar-Off T-Shirts (Crew & V-Neck)';
+      collarType = 'Collar-Off';
+      fabric = i % 2 === 0 ? '100% Cotton' : 'Jersey';
+      gsm = 190 + ((i * 11) % 70); // 190 - 259 GSM
+      basePrice = 32 + (i % 22);
+    } else if (i <= 880) {
+      category = 'Active & Dry-Fit Tees';
+      collarType = i % 3 === 0 ? 'Collar-In' : 'Collar-Off';
+      fabric = 'Dry-Fit';
+      gsm = 155 + ((i * 5) % 35); // 155 - 189 GSM
+      basePrice = 36 + (i % 19);
+    } else {
+      category = 'Combo Packs';
+      collarType = i % 2 === 0 ? 'Collar-In' : 'Collar-Off';
+      fabric = i % 4 === 0 ? 'Pique Cotton' : i % 3 === 0 ? 'Dry-Fit' : '100% Cotton';
+      gsm = 200 + ((i * 9) % 45);
+      basePrice = i % 2 === 0 ? 118 + (i % 28) : 78 + (i % 22);
+    }
+
+    const stylesArr = SUB_STYLES[category];
+    const subStyle = stylesArr[i % stylesArr.length];
+    const adj = ADJECTIVES[(i * 3) % ADJECTIVES.length];
+    const color = COLOR_NAMES[(i * 5) % COLOR_NAMES.length];
+    const gender = GENDERS[i % GENDERS.length];
+
+    const title = `${adj} ${subStyle} — ${color}`;
+    const packInfo =
+      category === 'Combo Packs'
+        ? subStyle.includes('5-Pack')
+          ? '5-Piece Curated Bundle'
+          : '3-Piece Curated Bundle'
+        : 'Single Piece';
+
+    const frontPool =
+      category === 'Collar-In T-Shirts (Polo & Mandarin)'
+        ? PEXELS_MEDIA.poloFront
+        : category === 'Collar-Off T-Shirts (Crew & V-Neck)'
+        ? PEXELS_MEDIA.crewFront
+        : category === 'Active & Dry-Fit Tees'
+        ? PEXELS_MEDIA.activeFront
+        : PEXELS_MEDIA.comboFront;
+
+    const views = [
+      {
+        label: 'Front View',
+        url: frontPool[i % frontPool.length],
+        caption: `${title} (${idCode}) — Structured front silhouette & proportion check.`,
+      },
+      {
+        label: 'Back Design',
+        url: PEXELS_MEDIA.backDesign[i % PEXELS_MEDIA.backDesign.length],
+        caption: `Rear yoke construction, back drape & clean seam alignment.`,
+      },
+      {
+        label: 'Collar / Neckline Close-Up',
+        url: PEXELS_MEDIA.collarCloseUp[i % PEXELS_MEDIA.collarCloseUp.length],
+        caption:
+          collarType === 'Collar-In'
+            ? `Reinforced ${subStyle} collar band, button/zip placket & tipping detail.`
+            : `Double-needle bound neckline with anti-sag tape & tagless print.`,
+      },
+      {
+        label: 'Fabric Weave Texture',
+        url: PEXELS_MEDIA.fabricTexture[i % PEXELS_MEDIA.fabricTexture.length],
+        caption: `Macro view of ${gsm} GSM ${fabric} knit structure and breathability.`,
+      },
+      {
+        label: 'Model Outfit Look',
+        url: PEXELS_MEDIA.modelLook[i % PEXELS_MEDIA.modelLook.length],
+        caption: `Styled ${gender.toLowerCase()} editorial look pairing ${idCode} with everyday essentials.`,
+      },
+    ];
+
+    const availableSizes =
+      i % 7 === 0 ? ['S', 'M', 'L', 'XL'] : ['S', 'M', 'L', 'XL', 'XXL'];
+
+    items.push({
+      index: i,
+      sku: idCode,
+      title,
+      subStyle,
+      color,
+      gender,
+      category,
+      collarType,
+      fabric,
+      gsm,
+      packInfo,
+      price: Number(basePrice.toFixed(2)),
+      availableSizes,
+      views,
+      videoUrl: PEXELS_MEDIA.showcaseVideos[i % PEXELS_MEDIA.showcaseVideos.length],
+      composition:
+        fabric === 'Dry-Fit'
+          ? '88% Micro-Polyester, 12% Elastane Moisture-Wicking Knit'
+          : fabric === 'Pique Cotton'
+          ? '100% Combed Long-Staple Ring-Spun Pique Cotton'
+          : fabric === 'Jersey'
+          ? '95% Organic Combed Cotton, 5% Spandex Single Jersey'
+          : '100% Supima / Ring-Spun Combed Cotton',
+      washCare: [
+        'Machine wash cold (max 30°C / 86°F) with similar colors',
+        'Turn inside out before washing to protect collar & surface finish',
+        'Do not bleach or tumble dry on high heat; reshape and dry flat or hang',
+        'Cool iron on reverse side if needed; avoid ironing directly on prints/plackets',
+      ],
+    });
+  }
+  return items;
+}
+
+const CATALOG_1000 = generateCatalog();
+
+// Ambient Lo-Fi / Lounge Synth Engine using Web Audio API
+class AmbientAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.isPlaying = false;
+    this.muted = false;
+    this.masterGain = null;
+    this.intervalId = null;
+    this.step = 0;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioContextClass();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : 0.16;
+      this.masterGain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  playChordNote(freq, duration = 2.6) {
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const noteGain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(850, now);
+    filter.frequency.exponentialRampToValueAtTime(340, now + duration);
+
+    noteGain.gain.setValueAtTime(0.0001, now);
+    noteGain.gain.linearRampToValueAtTime(0.18, now + 0.25);
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(filter);
+    filter.connect(noteGain);
+    noteGain.connect(this.masterGain);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+  }
+
+  start() {
+    this.init();
+    if (this.isPlaying) return;
+    this.isPlaying = true;
+
+    // Warm lounge chords (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+    const chords = [
+      [174.61, 220.0, 261.63, 329.63],
+      [164.81, 196.0, 246.94, 293.66],
+      [146.83, 174.61, 220.0, 261.63],
+      [130.81, 196.0, 246.94, 329.63],
+    ];
+
+    const trigger = () => {
+      if (!this.isPlaying || !this.ctx) return;
+      const chord = chords[this.step % chords.length];
+      chord.forEach((f, idx) => {
+        setTimeout(() => this.playChordNote(f, 2.7), idx * 90);
+      });
+      this.step += 1;
+    };
+
+    trigger();
+    this.intervalId = setInterval(trigger, 2800);
+  }
+
+  stop() {
+    this.isPlaying = false;
+    if (this.intervalId) {
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+    }
+  }
+
+  setMuted(muteFlag) {
+    this.muted = muteFlag;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(
+        muteFlag ? 0 : 0.16,
+        this.ctx.currentTime,
+        0.08
+      );
+    }
+  }
+}
+
+// Custom SVG Logo for TEEVERSE 1000 (TVS-1000)
+function TeeverseLogo({ theme, compact = false }) {
+  return (
+    <div className="flex items-center gap-3 select-none">
+      <svg
+        width={compact ? 38 : 44}
+        height={compact ? 38 : 44}
+        viewBox="0 0 64 64"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-label="TEEVERSE 1000 Logo"
+      >
+        <rect
+          x="3"
+          y="3"
+          width="58"
+          height="58"
+          rx="14"
+          stroke={theme.accent}
+          strokeWidth="2.2"
+          fill={theme.surfaceAlt}
+        />
+        {/* Minimalist geometric tee body */}
+        <path
+          d="M19 18L26 14H38L45 18L51 27L44 32L40 26V49H24V26L20 32L13 27L19 18Z"
+          stroke={theme.text}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        {/* Crisp geometric collar-in V/notch accent */}
+        <path
+          d="M27 14.5L32 22L37 14.5"
+          stroke={theme.accent}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="32" cy="40" r="2.2" fill={theme.accent} />
+      </svg>
+      <div className="leading-tight">
+        <div className="flex items-center gap-2">
+          <span
+            className="font-black tracking-[0.14em] text-base sm:text-lg"
+            style={{ color: theme.text }}
+          >
+            TEEVERSE
+          </span>
+          <span
+            className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full border"
+            style={{
+              backgroundColor: theme.badgeBg,
+              color: theme.badgeText,
+              borderColor: theme.accent,
+            }}
+          >
+            TVS-1000
+          </span>
+        </div>
+        {!compact && (
+          <p
+            className="text-[11px] tracking-wide"
+            style={{ color: theme.textMuted }}
+          >
+            COLLAR-IN &amp; COLLAR-OFF ARCHIVE
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Repository & Full-Stack Architecture Files Data
+const REPO_FILES = {
+  'prisma/seed.ts': `import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+const CATEGORIES = [
+  'Collar-In T-Shirts (Polo & Mandarin)',
+  'Collar-Off T-Shirts (Crew & V-Neck)',
+  'Active & Dry-Fit Tees',
+  'Combo Packs',
+];
+
+async function main() {
+  console.log('Seeding TEEVERSE 1000 (TVS-0001 to TVS-1000)...');
+
+  for (let i = 1; i <= 1000; i++) {
+    const sku = \`TVS-\${String(i).padStart(4, '0')}\`;
+    const category =
+      i <= 350
+        ? CATEGORIES[0]
+        : i <= 700
+        ? CATEGORIES[1]
+        : i <= 880
+        ? CATEGORIES[2]
+        : CATEGORIES[3];
+
+    const collarType =
+      category === CATEGORIES[0]
+        ? 'Collar-In'
+        : category === CATEGORIES[1]
+        ? 'Collar-Off'
+        : i % 2 === 0
+        ? 'Collar-In'
+        : 'Collar-Off';
+
+    const fabric =
+      category === CATEGORIES[2]
+        ? 'Dry-Fit'
+        : category === CATEGORIES[0]
+        ? 'Pique Cotton'
+        : i % 2 === 0
+        ? '100% Cotton'
+        : 'Jersey';
+
+    const gsm = category === CATEGORIES[2] ? 175 : 220;
+    const price = category === CATEGORIES[3] ? 119.0 : 39.0 + (i % 20);
+
+    await prisma.product.upsert({
+      where: { sku },
+      update: {},
+      create: {
+        sku,
+        title: \`TEEVERSE \${sku} — \${fabric} \${collarType} Edition\`,
+        category,
+        collarType,
+        fabric,
+        gsm,
+        price,
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+        stock: 45,
+        pexelsQuery: \`\${fabric.toLowerCase()} t-shirt \${collarType.toLowerCase()}\`,
+      },
+    });
+  }
+
+  console.log('Successfully seeded 1,000 TVS-XXXX t-shirt models.');
+}
+
+main()
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+`,
+  'prisma/schema.prisma': `generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // Switch to "sqlite" with file:./dev.db for local dev
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  sku         String      @unique // TVS-0001 to TVS-1000
+  title       String
+  category    String
+  collarType  String      // Collar-In | Collar-Off
+  fabric      String      // 100% Cotton | Pique Cotton | Jersey | Dry-Fit
+  gsm         Int
+  price       Float
+  sizes       String[]
+  stock       Int         @default(50)
+  pexelsQuery String
+  images      String[]
+  videoUrl    String?
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  receiptNumber String      @unique
+  customerEmail String
+  promoCode     String?
+  discount      Float       @default(0)
+  subtotal      Float
+  total         Float
+  stripeSession String?
+  status        String      @default("PAID")
+  createdAt     DateTime    @default(now())
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  size      String
+  quantity  Int
+  unitPrice Float
+}
+`,
+  'app/api/products/route.ts': `import { NextRequest, NextResponse } from 'next/server';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const page = Math.max(1, Number(searchParams.get('page') || 1));
+    const pageSize = 50; // Strictly 50 items per page (20 pages for 1,000 items)
+    const search = (searchParams.get('search') || '').trim();
+    const category = searchParams.get('category') || '';
+    const collarType = searchParams.get('collarType') || '';
+    const fabric = searchParams.get('fabric') || '';
+    const size = searchParams.get('size') || '';
+    const maxPrice = Number(searchParams.get('maxPrice') || 9999);
+
+    const where: any = {
+      price: { lte: maxPrice },
+    };
+
+    if (search) {
+      where.OR = [
+        { sku: { contains: search, mode: 'insensitive' } },
+        { title: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+    if (category && category !== 'All Categories') where.category = category;
+    if (collarType && collarType !== 'All') where.collarType = collarType;
+    if (fabric && fabric !== 'All') where.fabric = fabric;
+    if (size && size !== 'All') where.sizes = { has: size };
+
+    const [totalItems, items] = await Promise.all([
+      prisma.product.count({ where }),
+      prisma.product.findMany({
+        where,
+        orderBy: { sku: 'asc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    return NextResponse.json({
+      items,
+      pagination: {
+        page,
+        pageSize,
+        totalItems,
+        totalPages: Math.max(1, Math.ceil(totalItems / pageSize)),
+      },
+    });
+  } catch (error) {
+    console.error('GET /api/products error:', error);
+    return NextResponse.json({ error: 'Failed to load catalog' }, { status: 500 });
+  }
+}
+`,
+  'app/api/checkout/route.ts': `import { NextRequest, NextResponse } from 'next/server';
+import Stripe from 'stripe';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
+  apiVersion: '2024-06-20',
+});
+
+const PROMO_RATES: Record<string, number> = {
+  TEE10: 0.10,
+  TVS1000: 0.15,
+};
+
+export async function POST(req: NextRequest) {
+  try {
+    const { items, promoCode, customerEmail } = await req.json();
+    if (!Array.isArray(items) || items.length === 0) {
+      return NextResponse.json({ error: 'Cart is empty' }, { status: 400 });
+    }
+
+    const subtotal = items.reduce(
+      (sum: number, item: any) => sum + Number(item.price) * Number(item.quantity),
+      0
+    );
+    const normalizedCode = String(promoCode || '').toUpperCase().trim();
+    const rate = PROMO_RATES[normalizedCode] || 0;
+    const discount = Number((subtotal * rate).toFixed(2));
+    const total = Math.max(0, Number((subtotal - discount).toFixed(2)));
+
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      payment_method_types: ['card'],
+      customer_email: customerEmail,
+      line_items: items.map((item: any) => ({
+        price_data: {
+          currency: 'usd',
+          product_data: {
+            name: \`\${item.title} (\${item.sku} - \${item.size})\`,
+          },
+          unit_amount: Math.round(item.price * 100),
+        },
+        quantity: item.quantity,
+      })),
+      success_url: \`\${process.env.NEXT_PUBLIC_APP_URL}/?checkout=success\`,
+      cancel_url: \`\${process.env.NEXT_PUBLIC_APP_URL}/?checkout=cancelled\`,
+    });
+
+    const receiptNumber = \`RCPT-\${Date.now().toString().slice(-6)}\`;
+    const order = await prisma.order.create({
+      data: {
+        receiptNumber,
+        customerEmail: customerEmail || 'guest@teeverse1000.com',
+        promoCode: rate > 0 ? normalizedCode : null,
+        discount,
+        subtotal,
+        total,
+        stripeSession: session.id,
+        status: 'PENDING_PAYMENT',
+      },
+    });
+
+    return NextResponse.json({ sessionId: session.id, url: session.url, order });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+`,
+  'lib/pexels.ts': `export interface PexelsMediaResult {
+  photos: string[];
+  videos: string[];
+}
+
+export async function fetchPexelsMedia(query: string): Promise<PexelsMediaResult> {
+  const apiKey = process.env.PEXELS_API_KEY;
+  if (!apiKey) {
+    return { photos: [], videos: [] };
+  }
+
+  const headers = { Authorization: apiKey };
+
+  const [photoRes, videoRes] = await Promise.all([
+    fetch(\`https://api.pexels.com/v1/search?query=\${encodeURIComponent(query)}&per_page=8\`, {
+      headers,
+      next: { revalidate: 3600 },
+    }),
+    fetch(\`https://api.pexels.com/videos/search?query=\${encodeURIComponent(query)}&per_page=4\`, {
+      headers,
+      next: { revalidate: 3600 },
+    }),
+  ]);
+
+  const photoJson = photoRes.ok ? await photoRes.json() : { photos: [] };
+  const videoJson = videoRes.ok ? await videoRes.json() : { videos: [] };
+
+  return {
+    photos: (photoJson.photos || []).map((p: any) => p.src?.large2x || p.src?.large),
+    videos: (videoJson.videos || [])
+      .map((v: any) => v.video_files?.[0]?.link)
+      .filter(Boolean),
+  };
+}
+`,
+  '.env.example': `# Database (PostgreSQL or SQLite)
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/teeverse_1000?schema=public"
+# For quick local SQLite:
+# DATABASE_URL="file:./dev.db"
+
+# Pexels API Key (High-res t-shirt photography & showcase videos)
+PEXELS_API_KEY="your_pexels_api_key_here"
+
+# Stripe Keys (Card Checkout: Visa, Mastercard, Amex)
+STRIPE_SECRET_KEY="sk_test_your_stripe_secret_key_here"
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_your_stripe_publishable_key_here"
+STRIPE_WEBHOOK_SECRET="whsec_your_webhook_secret_here"
+
+# Application URL
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+`,
+  'README.md': `# TEEVERSE 1000 (TVS-1000)
+
+Full-stack e-commerce platform dedicated to **Collar-In** and **Collar-Off** t-shirts across **1,000 unique catalog models** (\`TVS-0001\` to \`TVS-1000\`).
+
+## Highlights
+- **5 Persistent Themes:** Cotton White, Midnight Black, Navy Classic, Earthy Olive, Burgundy Luxe.
+- **4 Categories & 50 Items/Page:** Collar-In T-Shirts (Polo & Mandarin), Collar-Off T-Shirts (Crew & V-Neck), Active & Dry-Fit Tees, and Combo Packs (20 pages total).
+- **Rich Product Media:** 5 distinct fashion views with zoom, Pexels video showcase, ambient audio toggle, GSM weight, fabric composition & wash care.
+- **Full-Stack Ready:** Next.js App Router, Prisma ORM, Pexels API integration, and Stripe Checkout.
+
+## Local Setup & Seeding 1,000 Items
+\`\`\`bash
+npm install
+cp .env.example .env
+npx prisma generate
+npx prisma db push
+npm run seed
+npm run dev
+\`\`\`
+`,
+  'Git Push Commands': `# 1. Initialize repository in the TEEVERSE 1000 project root
+git init
+
+# 2. Stage all files
+git add .
+
+# 3. Commit initial production build
+git commit -m "feat: launch TEEVERSE 1000 (TVS-1000) storefront, 5 themes & 1,000-item catalog"
+
+# 4. Rename default branch to main
+git branch -M main
+
+# 5. Connect your GitHub repository remote
+git remote add origin https://github.com/<your-username>/teeverse-1000.git
+
+# 6. Push to GitHub
+git push -u origin main
+`,
+};
+
+export default function App() {
+  // Persistent Theme State
+  const [themeKey, setThemeKey] = useState(() => {
+    try {
+      return localStorage.getItem('tvs_theme') || 'cottonWhite';
+    } catch {
+      return 'cottonWhite';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tvs_theme', themeKey);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [themeKey]);
+
+  const theme = THEMES[themeKey] || THEMES.cottonWhite;
+
+  // Top-level view mode: 'storefront' | 'repo'
+  const [activeTab, setActiveTab] = useState('storefront');
+
+  // Catalog Filters & Pagination (50 items per page => 20 pages for 1,000 items)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All Categories');
+  const [selectedCollar, setSelectedCollar] = useState('All');
+  const [selectedSize, setSelectedSize] = useState('All');
+  const [selectedFabric, setSelectedFabric] = useState('All');
+  const [maxPrice, setMaxPrice] = useState(160);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+  const ITEMS_PER_PAGE = 50;
+
+  // Filtered 1,000 catalog items
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return CATALOG_1000.filter((item) => {
+      if (
+        q &&
+        !item.sku.toLowerCase().includes(q) &&
+        !item.title.toLowerCase().includes(q) &&
+        !item.subStyle.toLowerCase().includes(q) &&
+        !item.color.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (
+        selectedCategory !== 'All Categories' &&
+        item.category !== selectedCategory
+      ) {
+        return false;
+      }
+      if (selectedCollar !== 'All' && item.collarType !== selectedCollar) {
+        return false;
+      }
+      if (selectedSize !== 'All' && !item.availableSizes.includes(selectedSize)) {
+        return false;
+      }
+      if (selectedFabric !== 'All' && item.fabric !== selectedFabric) {
+        return false;
+      }
+      if (item.price > maxPrice) {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    searchQuery,
+    selectedCategory,
+    selectedCollar,
+    selectedSize,
+    selectedFabric,
+    maxPrice,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [totalPages, currentPage]);
+
+  const pageProducts = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredProducts, currentPage]);
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('All Categories');
+    setSelectedCollar('All');
+    setSelectedSize('All');
+    setSelectedFabric('All');
+    setMaxPrice(160);
+    setCurrentPage(1);
+  };
+
+  // Product Detail Modal State
+  const [activeProduct, setActiveProduct] = useState(null);
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0); // 0..4 photos, 5 = video showcase
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [modalSize, setModalSize] = useState('L');
+  const [isMuted, setIsMuted] = useState(false);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+
+  const audioEngineRef = useRef(null);
+  if (!audioEngineRef.current) {
+    audioEngineRef.current = new AmbientAudioEngine();
+  }
+
+  const openProductModal = (product) => {
+    setActiveProduct(product);
+    setActiveMediaIndex(0);
+    setIsZoomed(false);
+    setModalSize(product.availableSizes.includes('L') ? 'L' : product.availableSizes[0]);
+    try {
+      audioEngineRef.current.start();
+      audioEngineRef.current.setMuted(isMuted);
+      setIsAudioPlaying(true);
+    } catch {
+      // Audio playback requires user gesture in some browsers
+    }
+  };
+
+  const closeProductModal = () => {
+    setActiveProduct(null);
+    setIsZoomed(false);
+    audioEngineRef.current.stop();
+    setIsAudioPlaying(false);
+  };
+
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (!isAudioPlaying && !nextMuted) {
+      audioEngineRef.current.start();
+      setIsAudioPlaying(true);
+    }
+    audioEngineRef.current.setMuted(nextMuted);
+  };
+
+  const toggleAudioPlay = () => {
+    if (isAudioPlaying) {
+      audioEngineRef.current.stop();
+      setIsAudioPlaying(false);
+    } else {
+      audioEngineRef.current.start();
+      audioEngineRef.current.setMuted(isMuted);
+      setIsAudioPlaying(true);
+    }
+  };
+
+  // Shopping Cart & Checkout State
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartItems, setCartItems] = useState([
+    {
+      sku: 'TVS-0001',
+      title: 'Kinetix Classic Pique Polo — Alabaster',
+      price: 39.0,
+      size: 'L',
+      collarType: 'Collar-In',
+      fabric: 'Pique Cotton',
+      quantity: 1,
+      image: CATALOG_1000[0].views[0].url,
+    },
+  ]);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoMessage, setPromoMessage] = useState('');
+
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [cardBrand, setCardBrand] = useState('Visa');
+  const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
+  const [cardExpiry, setCardExpiry] = useState('12/28');
+  const [cardCvc, setCardCvc] = useState('842');
+  const [customerEmail, setCustomerEmail] = useState('style@teeverse1000.com');
+  const [receipt, setReceipt] = useState(null);
+
+  const addToCart = (product, size) => {
+    setCartItems((prev) => {
+      const idx = prev.findIndex(
+        (entry) => entry.sku === product.sku && entry.size === size
+      );
+      if (idx > -1) {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], quantity: copy[idx].quantity + 1 };
+        return copy;
+      }
+      return [
+        ...prev,
+        {
+          sku: product.sku,
+          title: product.title,
+          price: product.price,
+          size,
+          collarType: product.collarType,
+          fabric: product.fabric,
+          quantity: 1,
+          image: product.views[0].url,
+        },
+      ];
+    });
+    setCartOpen(true);
+  };
+
+  const updateQty = (sku, size, delta) => {
+    setCartItems((prev) =>
+      prev
+        .map((item) =>
+          item.sku === sku && item.size === size
+            ? { ...item, quantity: item.quantity + delta }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const removeItem = (sku, size) => {
+    setCartItems((prev) =>
+      prev.filter((item) => !(item.sku === sku && item.size === size))
+    );
+  };
+
+  const handleApplyPromo = (e) => {
+    e.preventDefault();
+    const code = promoInput.trim().toUpperCase();
+    if (code === 'TEE10') {
+      setAppliedPromo({ code: 'TEE10', rate: 0.1 });
+      setPromoMessage('Promo TEE10 applied: 10% off your order.');
+    } else if (code === 'TVS1000') {
+      setAppliedPromo({ code: 'TVS1000', rate: 0.15 });
+      setPromoMessage('Promo TVS1000 applied: 15% archive discount unlocked.');
+    } else {
+      setAppliedPromo(null);
+      setPromoMessage('Try code TEE10 (10% off) or TVS1000 (15% off).');
+    }
+  };
+
+  const subtotal = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    [cartItems]
+  );
+  const discountAmount = useMemo(
+    () => (appliedPromo ? subtotal * appliedPromo.rate : 0),
+    [subtotal, appliedPromo]
+  );
+  const grandTotal = Math.max(0, subtotal - discountAmount);
+  const totalCartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  const handleCompletePayment = (e) => {
+    e.preventDefault();
+    const last4 =
+      cardNumber.replace(/\D/g, '').slice(-4).padStart(4, '2') || '4242';
+    setReceipt({
+      receiptId: `TVS-RCPT-${Math.floor(100000 + Math.random() * 900000)}`,
+      timestamp: new Date().toLocaleString(),
+      email: customerEmail,
+      cardBrand,
+      last4,
+      items: [...cartItems],
+      subtotal,
+      discountAmount,
+      promoCode: appliedPromo?.code || null,
+      total: grandTotal,
+    });
+    setCartItems([]);
+    setAppliedPromo(null);
+    setPromoInput('');
+    setCheckoutOpen(false);
+  };
+
+  // Repo tab state
+  const [selectedRepoFile, setSelectedRepoFile] = useState('prisma/seed.ts');
+  const [copiedKey, setCopiedKey] = useState('');
+
+  const copyToClipboard = (text, key) => {
+    try {
+      navigator.clipboard?.writeText(text);
+    } catch {
+      // Fallback ignored
+    }
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(''), 1800);
+  };
+
+  return (
+    <div
+      className="min-h-screen transition-colors duration-300 flex flex-col"
+      style={{
+        backgroundColor: theme.bg,
+        color: theme.text,
+      }}
+    >
+      {/* Top Navbar with Custom SVG Logo, Mode Switcher, Cart & 5-Theme Switcher */}
+      <header
+        className="sticky top-0 z-40 border-b backdrop-blur-md transition-colors duration-300"
+        style={{
+          backgroundColor: `${theme.bg}E6`,
+          borderColor: theme.border,
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <button
+            onClick={() => {
+              setActiveTab('storefront');
+              resetFilters();
+            }}
+            className="text-left focus:outline-none"
+          >
+            <TeeverseLogo theme={theme} />
+          </button>
+
+          {/* Storefront vs Repo & Setup Tabs */}
+          <div
+            className="flex items-center p-1 rounded-xl border"
+            style={{
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+            }}
+          >
+            <button
+              onClick={() => setActiveTab('storefront')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all"
+              style={
+                activeTab === 'storefront'
+                  ? { backgroundColor: theme.accent, color: theme.accentText }
+                  : { color: theme.textMuted }
+              }
+            >
+              <Store className="w-4 h-4" />
+              <span>Storefront (1,000)</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('repo')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all"
+              style={
+                activeTab === 'repo'
+                  ? { backgroundColor: theme.accent, color: theme.accentText }
+                  : { color: theme.textMuted }
+              }
+            >
+              <Code2 className="w-4 h-4" />
+              <span>Repo &amp; Setup</span>
+            </button>
+          </div>
+
+          {/* 5-Theme Switcher + Cart Button */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border"
+              style={{
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              }}
+              title="Select Persistent Theme"
+            >
+              <Palette className="w-3.5 h-3.5 hidden sm:block" style={{ color: theme.accent }} />
+              {Object.values(THEMES).map((t) => {
+                const active = t.id === themeKey;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setThemeKey(t.id)}
+                    aria-label={t.name}
+                    title={t.name}
+                    className="w-5 h-5 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                    style={{
+                      backgroundColor: t.swatch,
+                      border: `2px solid ${active ? theme.accent : t.accentSwatch}`,
+                      boxShadow: active ? `0 0 0 2px ${theme.bg}, 0 0 0 4px ${theme.accent}` : 'none',
+                    }}
+                  />
+                );
+              })}
+              <span
+                className="text-[11px] font-medium hidden lg:inline ml-1"
+                style={{ color: theme.textMuted }}
+              >
+                {theme.name}
+              </span>
+            </div>
+
+            <button
+              onClick={() => setCartOpen(true)}
+              className="relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-transform active:scale-95"
+              style={{
+                backgroundColor: theme.accent,
+                color: theme.accentText,
+                boxShadow: theme.shadow,
+              }}
+            >
+              <ShoppingBag className="w-4 h-4" />
+              <span className="hidden sm:inline">Cart</span>
+              <span
+                className="px-1.5 py-0.5 rounded-md text-xs font-extrabold"
+                style={{
+                  backgroundColor: theme.bg,
+                  color: theme.text,
+                }}
+              >
+                {totalCartCount}
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      {activeTab === 'storefront' ? (
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+          {/* Hero Banner */}
+          <section
+            className="rounded-3xl p-6 sm:p-8 border grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
+            style={{
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+              boxShadow: theme.shadow,
+            }}
+          >
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="text-xs font-bold px-3 py-1 rounded-full tracking-wider uppercase"
+                  style={{
+                    backgroundColor: theme.badgeBg,
+                    color: theme.badgeText,
+                  }}
+                >
+                  Catalog ID: TVS-1000
+                </span>
+                <span
+                  className="text-xs font-semibold px-3 py-1 rounded-full border"
+                  style={{
+                    borderColor: theme.border,
+                    color: theme.textMuted,
+                  }}
+                >
+                  1,000 Unique Models • 50 Per Page
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                Precision <span style={{ color: theme.accent }}>Collar-In</span> &amp;{' '}
+                <span style={{ color: theme.accent }}>Collar-Off</span> T-Shirts Built for Daily Motion.
+              </h1>
+              <p
+                className="text-sm sm:text-base max-w-2xl leading-relaxed"
+                style={{ color: theme.textMuted }}
+              >
+                Explore 1,000 numbered silhouettes (<strong style={{ color: theme.text }}>TVS-0001</strong> through{' '}
+                <strong style={{ color: theme.text }}>TVS-1000</strong>) spanning Polos, Mandarin collars,
+                Crew &amp; V-Necks, Active Dry-Fit, and Combo Packs—complete with 5-angle Pexels imagery,
+                showcase video, and ambient audio.
+              </p>
+
+              {/* Quick Category Pills */}
+              <div className="flex flex-wrap gap-2 pt-1">
+                {CATEGORIES.map((cat) => {
+                  const isSelected = selectedCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => {
+                        setSelectedCategory(cat);
+                        setCurrentPage(1);
+                      }}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all"
+                      style={
+                        isSelected
+                          ? {
+                              backgroundColor: theme.accent,
+                              color: theme.accentText,
+                              borderColor: theme.accent,
+                            }
+                          : {
+                              backgroundColor: theme.bg,
+                              color: theme.text,
+                              borderColor: theme.border,
+                            }
+                      }
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Right Stats Panel */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              {[
+                { label: 'Catalog Models', value: '1,000', sub: 'TVS-0001 → TVS-1000' },
+                { label: 'Pagination Grid', value: '50 / Pg', sub: `${totalPages} Active Pages` },
+                { label: 'Gallery Views', value: '5 Angles', sub: 'Front, Back, Collar, Knit, Look' },
+                { label: 'Theme Presets', value: '5 Modes', sub: `Active: ${theme.name}` },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="p-4 rounded-2xl border"
+                  style={{
+                    backgroundColor: theme.bg,
+                    borderColor: theme.border,
+                  }}
+                >
+                  <p className="text-xs font-medium" style={{ color: theme.textMuted }}>
+                    {stat.label}
+                  </p>
+                  <p
+                    className="text-xl sm:text-2xl font-black mt-0.5"
+                    style={{ color: theme.accent }}
+                  >
+                    {stat.value}
+                  </p>
+                  <p className="text-[11px] mt-1" style={{ color: theme.textMuted }}>
+                    {stat.sub}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Search & Filter Toolbar */}
+          <section
+            className="rounded-2xl p-4 sm:p-5 border space-y-4"
+            style={{
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+            }}
+          >
+            <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+              <div className="relative flex-1">
+                <Search
+                  className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
+                  style={{ color: theme.textMuted }}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Search by Model ID (e.g., TVS-0042) or style name..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border focus:outline-none"
+                  style={{
+                    backgroundColor: theme.bg,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowMobileFilters((v) => !v)}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border"
+                  style={{
+                    backgroundColor: theme.bg,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                >
+                  <SlidersHorizontal className="w-4 h-4" style={{ color: theme.accent }} />
+                  <span>{showMobileFilters ? 'Hide Filters' : 'Filters'}</span>
+                </button>
+                <button
+                  onClick={resetFilters}
+                  className="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-opacity hover:opacity-80"
+                  style={{
+                    backgroundColor: theme.surfaceAlt,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            {showMobileFilters && (
+              <div
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t"
+                style={{ borderColor: theme.border }}
+              >
+                {/* Collar Type */}
+                <div>
+                  <label
+                    className="block text-xs font-bold uppercase tracking-wider mb-1.5"
+                    style={{ color: theme.textMuted }}
+                  >
+                    Collar Type
+                  </label>
+                  <div className="flex gap-1.5">
+                    {COLLAR_TYPES.map((ct) => (
+                      <button
+                        key={ct}
+                        onClick={() => {
+                          setSelectedCollar(ct);
+                          setCurrentPage(1);
+                        }}
+                        className="flex-1 py-2 px-2 rounded-lg text-xs font-semibold border"
+                        style={
+                          selectedCollar === ct
+                            ? {
+                                backgroundColor: theme.accent,
+                                color: theme.accentText,
+                                borderColor: theme.accent,
+                              }
+                            : {
+                                backgroundColor: theme.bg,
+                                color: theme.text,
+                                borderColor: theme.border,
+                              }
+                        }
+                      >
+                        {ct}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Size */}
+                <div>
+                  <label
+                    className="block text-xs font-bold uppercase tracking-wider mb-1.5"
+                    style={{ color: theme.textMuted }}
+                  >
+                    Size
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['All', ...SIZES].map((sz) => (
+                      <button
+                        key={sz}
+                        onClick={() => {
+                          setSelectedSize(sz);
+                          setCurrentPage(1);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border"
+                        style={
+                          selectedSize === sz
+                            ? {
+                                backgroundColor: theme.accent,
+                                color: theme.accentText,
+                                borderColor: theme.accent,
+                              }
+                            : {
+                                backgroundColor: theme.bg,
+                                color: theme.text,
+                                borderColor: theme.border,
+                              }
+                        }
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Fabric */}
+                <div>
+                  <label
+                    className="block text-xs font-bold uppercase tracking-wider mb-1.5"
+                    style={{ color: theme.textMuted }}
+                  >
+                    Fabric Composition
+                  </label>
+                  <select
+                    value={selectedFabric}
+                    onChange={(e) => {
+                      setSelectedFabric(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border focus:outline-none"
+                    style={{
+                      backgroundColor: theme.bg,
+                      color: theme.text,
+                      borderColor: theme.border,
+                    }}
+                  >
+                    {FABRICS.map((fab) => (
+                      <option key={fab} value={fab}>
+                        {fab}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Max Price */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label
+                      className="text-xs font-bold uppercase tracking-wider"
+                      style={{ color: theme.textMuted }}
+                    >
+                      Max Price
+                    </label>
+                    <span className="text-xs font-extrabold" style={{ color: theme.accent }}>
+                      ${maxPrice}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={25}
+                    max={160}
+                    step={5}
+                    value={maxPrice}
+                    onChange={(e) => {
+                      setMaxPrice(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                    className="w-full accent-current"
+                    style={{ color: theme.accent }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Results Counter & Page Indicator */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span style={{ color: theme.textMuted }}>
+                Showing <strong style={{ color: theme.text }}>{pageProducts.length}</strong> of{' '}
+                <strong style={{ color: theme.text }}>{filteredProducts.length}</strong> matching
+                models (Page <strong style={{ color: theme.accent }}>{currentPage}</strong> of{' '}
+                <strong style={{ color: theme.text }}>{totalPages}</strong> • 50 per page)
+              </span>
+              <span className="font-semibold" style={{ color: theme.accent }}>
+                Promo Codes: TEE10 (-10%) • TVS1000 (-15%)
+              </span>
+            </div>
+          </section>
+
+          {/* Catalog Grid (Up to 50 Items Per Page) */}
+          {pageProducts.length === 0 ? (
+            <div
+              className="rounded-3xl p-12 text-center border space-y-3"
+              style={{
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              }}
+            >
+              <p className="text-lg font-bold">No TVS-XXXX models matched your filters.</p>
+              <p className="text-sm" style={{ color: theme.textMuted }}>
+                Try clearing a filter or searching another SKU such as TVS-0001 or TVS-0500.
+              </p>
+              <button
+                onClick={resetFilters}
+                className="px-4 py-2 rounded-xl text-xs font-bold"
+                style={{ backgroundColor: theme.accent, color: theme.accentText }}
+              >
+                Reset All Filters
+              </button>
+            </div>
+          ) : (
+            <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {pageProducts.map((product) => (
+                <article
+                  key={product.sku}
+                  onClick={() => openProductModal(product)}
+                  className="group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-1"
+                  style={{
+                    backgroundColor: theme.surface,
+                    borderColor: theme.border,
+                    boxShadow: theme.shadow,
+                  }}
+                >
+                  <div>
+                    <div
+                      className="relative aspect-[4/5] overflow-hidden"
+                      style={{ backgroundColor: theme.surfaceAlt }}
+                    >
+                      <img
+                        src={product.views[0].url}
+                        alt={product.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
+                        <span
+                          className="text-[10px] font-black tracking-wider px-2 py-0.5 rounded-md"
+                          style={{
+                            backgroundColor: theme.bg,
+                            color: theme.text,
+                          }}
+                        >
+                          {product.sku}
+                        </span>
+                        <span
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-md"
+                          style={{
+                            backgroundColor: theme.accent,
+                            color: theme.accentText,
+                          }}
+                        >
+                          {product.collarType}
+                        </span>
+                      </div>
+                      <div
+                        className="absolute bottom-2.5 right-2.5 px-2 py-1 rounded-lg text-[10px] font-semibold backdrop-blur-sm flex items-center gap-1 opacity-90 group-hover:opacity-100"
+                        style={{
+                          backgroundColor: `${theme.bg}CC`,
+                          color: theme.text,
+                        }}
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>5 Views + Video</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 space-y-1.5">
+                      <p
+                        className="text-[11px] font-semibold truncate"
+                        style={{ color: theme.textMuted }}
+                      >
+                        {product.category}
+                      </p>
+                      <h2 className="text-sm font-bold leading-snug line-clamp-1">
+                        {product.title}
+                      </h2>
+                      <div
+                        className="flex items-center justify-between text-[11px] pt-0.5"
+                        style={{ color: theme.textMuted }}
+                      >
+                        <span>{product.fabric}</span>
+                        <span>{product.gsm} GSM</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="px-3.5 pb-3.5 pt-2 border-t flex items-center justify-between"
+                    style={{ borderColor: theme.border }}
+                  >
+                    <span className="text-base font-black" style={{ color: theme.accent }}>
+                      ${product.price.toFixed(2)}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        addToCart(product, product.availableSizes[0]);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-transform active:scale-95"
+                      style={{
+                        backgroundColor: theme.accent,
+                        color: theme.accentText,
+                      }}
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+
+          {/* Pagination Controls (20 Pages for 1,000 Items) */}
+          <nav
+            aria-label="Catalog Pagination"
+            className="flex flex-wrap items-center justify-center gap-2 pt-2"
+          >
+            <button
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border disabled:opacity-40"
+              style={{
+                backgroundColor: theme.surface,
+                color: theme.text,
+                borderColor: theme.border,
+              }}
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Prev</span>
+            </button>
+
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+              .filter(
+                (pg) =>
+                  pg === 1 ||
+                  pg === totalPages ||
+                  Math.abs(pg - currentPage) <= 2
+              )
+              .map((pg, idx, arr) => {
+                const prev = arr[idx - 1];
+                const showEllipsis = prev && pg - prev > 1;
+                return (
+                  <React.Fragment key={pg}>
+                    {showEllipsis && (
+                      <span className="px-1.5 text-xs" style={{ color: theme.textMuted }}>
+                        …
+                      </span>
+                    )}
+                    <button
+                      onClick={() => setCurrentPage(pg)}
+                      className="w-9 h-9 rounded-xl text-xs font-extrabold border transition-all"
+                      style={
+                        currentPage === pg
+                          ? {
+                              backgroundColor: theme.accent,
+                              color: theme.accentText,
+                              borderColor: theme.accent,
+                            }
+                          : {
+                              backgroundColor: theme.surface,
+                              color: theme.text,
+                              borderColor: theme.border,
+                            }
+                      }
+                    >
+                      {pg}
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+
+            <button
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border disabled:opacity-40"
+              style={{
+                backgroundColor: theme.surface,
+                color: theme.text,
+                borderColor: theme.border,
+              }}
+            >
+              <span>Next</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </nav>
+        </main>
+      ) : (
+        /* Repository & Full-Stack Architecture Tab */
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+          <div
+            className="rounded-3xl p-6 border flex flex-col md:flex-row md:items-center justify-between gap-4"
+            style={{
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+            }}
+          >
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Terminal className="w-5 h-5" style={{ color: theme.accent }} />
+                <h1 className="text-xl sm:text-2xl font-black">
+                  TEEVERSE 1000 — Next.js + Prisma + Pexels + Stripe Architecture
+                </h1>
+              </div>
+              <p className="text-sm" style={{ color: theme.textMuted }}>
+                Production-ready repository files, 1,000-item Prisma seed script, API routes,
+                environment template, and GitHub push instructions.
+              </p>
+            </div>
+            <button
+              onClick={() => copyToClipboard(REPO_FILES['Git Push Commands'], 'git-quick')}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold shrink-0"
+              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+            >
+              {copiedKey === 'git-quick' ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  <span>Git Commands Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4" />
+                  <span>Copy Git Push Commands</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* File Selector Sidebar */}
+            <div
+              className="lg:col-span-4 rounded-2xl border p-3 space-y-1.5 h-fit"
+              style={{
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              }}
+            >
+              <p
+                className="text-xs font-bold uppercase tracking-wider px-2.5 py-1.5"
+                style={{ color: theme.textMuted }}
+              >
+                Repository Files
+              </p>
+              {Object.keys(REPO_FILES).map((fileName) => {
+                const selected = selectedRepoFile === fileName;
+                return (
+                  <button
+                    key={fileName}
+                    onClick={() => setSelectedRepoFile(fileName)}
+                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-left transition-all"
+                    style={
+                      selected
+                        ? {
+                            backgroundColor: theme.accent,
+                            color: theme.accentText,
+                          }
+                        : {
+                            color: theme.text,
+                            backgroundColor: 'transparent',
+                          }
+                    }
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <FileCode2 className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{fileName}</span>
+                    </span>
+                    <ArrowUpRight className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Code Viewer */}
+            <div
+              className="lg:col-span-8 rounded-2xl border overflow-hidden"
+              style={{
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              }}
+            >
+              <div
+                className="px-4 py-3 border-b flex items-center justify-between"
+                style={{
+                  backgroundColor: theme.surfaceAlt,
+                  borderColor: theme.border,
+                }}
+              >
+                <span className="text-xs font-bold">{selectedRepoFile}</span>
+                <button
+                  onClick={() =>
+                    copyToClipboard(REPO_FILES[selectedRepoFile], selectedRepoFile)
+                  }
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border"
+                  style={{
+                    backgroundColor: theme.bg,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                >
+                  {copiedKey === selectedRepoFile ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" style={{ color: theme.accent }} />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy File</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <pre
+                className="p-4 text-xs overflow-x-auto leading-relaxed font-mono"
+                style={{ color: theme.text }}
+              >
+                <code>{REPO_FILES[selectedRepoFile]}</code>
+              </pre>
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* Footer */}
+      <footer
+        className="border-t py-6 px-4 sm:px-6 mt-10"
+        style={{
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+        }}
+      >
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+          <TeeverseLogo theme={theme} compact />
+          <p style={{ color: theme.textMuted }}>
+            TEEVERSE 1000 (TVS-1000) • Collar-In &amp; Collar-Off Apparel Platform • 1,000 Models
+          </p>
+        </div>
+      </footer>
+
+      {/* Product Detail Modal with 5 High-Res Views + Video + Ambient Synth Audio */}
+      {activeProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.72)' }}
+          onClick={closeProductModal}
+        >
+          <div
+            className="w-full max-w-5xl rounded-3xl border overflow-hidden my-auto"
+            style={{
+              backgroundColor: theme.bg,
+              borderColor: theme.border,
+              boxShadow: theme.shadow,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div
+              className="px-5 py-4 border-b flex items-center justify-between gap-3"
+              style={{
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              }}
+            >
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span
+                  className="text-xs font-black px-2.5 py-1 rounded-lg"
+                  style={{ backgroundColor: theme.accent, color: theme.accentText }}
+                >
+                  {activeProduct.sku}
+                </span>
+                <h2 className="text-base sm:text-lg font-black">{activeProduct.title}</h2>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* Ambient Audio Controls */}
+                <button
+                  onClick={toggleAudioPlay}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border"
+                  style={{
+                    backgroundColor: theme.bg,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                  title="Toggle Ambient Lounge Audio"
+                >
+                  {isAudioPlaying ? (
+                    <Pause className="w-3.5 h-3.5" style={{ color: theme.accent }} />
+                  ) : (
+                    <Play className="w-3.5 h-3.5" style={{ color: theme.accent }} />
+                  )}
+                  <span className="hidden sm:inline">Ambient</span>
+                </button>
+                <button
+                  onClick={toggleMute}
+                  className="p-2 rounded-xl border"
+                  style={{
+                    backgroundColor: theme.bg,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                  aria-label={isMuted ? 'Unmute Audio' : 'Mute Audio'}
+                >
+                  {isMuted ? (
+                    <VolumeX className="w-4 h-4" style={{ color: theme.textMuted }} />
+                  ) : (
+                    <Volume2 className="w-4 h-4" style={{ color: theme.accent }} />
+                  )}
+                </button>
+                <button
+                  onClick={closeProductModal}
+                  className="p-2 rounded-xl border"
+                  style={{
+                    backgroundColor: theme.bg,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              {/* Left: 5 High-Res Views + Video Showcase */}
+              <div
+                className="lg:col-span-7 p-4 sm:p-5 border-b lg:border-b-0 lg:border-r space-y-3"
+                style={{ borderColor: theme.border }}
+              >
+                <div
+                  className="relative aspect-[4/4] rounded-2xl overflow-hidden border"
+                  style={{
+                    backgroundColor: theme.surfaceAlt,
+                    borderColor: theme.border,
+                  }}
+                >
+                  {activeMediaIndex < 5 ? (
+                    <>
+                      <img
+                        src={activeProduct.views[activeMediaIndex].url}
+                        alt={activeProduct.views[activeMediaIndex].label}
+                        className="w-full h-full object-cover transition-transform duration-300"
+                        style={{
+                          transform: isZoomed ? 'scale(1.65)' : 'scale(1)',
+                          cursor: isZoomed ? 'zoom-out' : 'zoom-in',
+                        }}
+                        onClick={() => setIsZoomed((z) => !z)}
+                      />
+                      <button
+                        onClick={() => setIsZoomed((z) => !z)}
+                        className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 backdrop-blur-md"
+                        style={{
+                          backgroundColor: `${theme.bg}CC`,
+                          color: theme.text,
+                        }}
+                      >
+                        {isZoomed ? (
+                          <>
+                            <ZoomOut className="w-3.5 h-3.5" />
+                            <span>Reset Zoom</span>
+                          </>
+                        ) : (
+                          <>
+                            <ZoomIn className="w-3.5 h-3.5" />
+                            <span>Zoom View</span>
+                          </>
+                        )}
+                      </button>
+                    </>
+                  ) : (
+                    <video
+                      key={activeProduct.videoUrl}
+                      src={activeProduct.videoUrl}
+                      autoPlay
+                      loop
+                      muted={isMuted}
+                      playsInline
+                      controls
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                </div>
+
+                {/* Caption */}
+                <p className="text-xs" style={{ color: theme.textMuted }}>
+                  {activeMediaIndex < 5
+                    ? activeProduct.views[activeMediaIndex].caption
+                    : `Auto-playing Pexels movement & fit showcase for ${activeProduct.sku}.`}
+                </p>
+
+                {/* 5 Photo Thumbnails + Video Tab */}
+                <div className="grid grid-cols-6 gap-2">
+                  {activeProduct.views.map((v, idx) => (
+                    <button
+                      key={v.label}
+                      onClick={() => {
+                        setActiveMediaIndex(idx);
+                        setIsZoomed(false);
+                      }}
+                      className="rounded-xl overflow-hidden border aspect-square relative"
+                      style={{
+                        borderColor:
+                          activeMediaIndex === idx ? theme.accent : theme.border,
+                        borderWidth: activeMediaIndex === idx ? '2px' : '1px',
+                      }}
+                      title={v.label}
+                    >
+                      <img
+                        src={v.url}
+                        alt={v.label}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => {
+                      setActiveMediaIndex(5);
+                      setIsZoomed(false);
+                    }}
+                    className="rounded-xl border aspect-square flex flex-col items-center justify-center gap-1 text-[10px] font-bold"
+                    style={{
+                      backgroundColor:
+                        activeMediaIndex === 5 ? theme.accent : theme.surface,
+                      color:
+                        activeMediaIndex === 5 ? theme.accentText : theme.text,
+                      borderColor:
+                        activeMediaIndex === 5 ? theme.accent : theme.border,
+                    }}
+                  >
+                    <Film className="w-4 h-4" />
+                    <span>Video</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Right: Specs, GSM, Size Selector, Wash Care & Add to Cart */}
+              <div className="lg:col-span-5 p-5 flex flex-col justify-between space-y-5">
+                <div className="space-y-4">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-2xl font-black" style={{ color: theme.accent }}>
+                      ${activeProduct.price.toFixed(2)}
+                    </span>
+                    <span className="text-xs font-semibold" style={{ color: theme.textMuted }}>
+                      {activeProduct.packInfo} • {activeProduct.gender}
+                    </span>
+                  </div>
+
+                  {/* Fabric & GSM Spec Grid */}
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div
+                      className="p-3 rounded-xl border"
+                      style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+                    >
+                      <span style={{ color: theme.textMuted }}>Collar Style</span>
+                      <p className="font-bold mt-0.5">{activeProduct.collarType}</p>
+                    </div>
+                    <div
+                      className="p-3 rounded-xl border"
+                      style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+                    >
+                      <span style={{ color: theme.textMuted }}>Fabric Weight</span>
+                      <p className="font-bold mt-0.5">{activeProduct.gsm} GSM</p>
+                    </div>
+                    <div
+                      className="col-span-2 p-3 rounded-xl border"
+                      style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+                    >
+                      <span style={{ color: theme.textMuted }}>Composition</span>
+                      <p className="font-bold mt-0.5">{activeProduct.composition}</p>
+                    </div>
+                  </div>
+
+                  {/* Size Selector */}
+                  <div>
+                    <label
+                      className="block text-xs font-bold uppercase tracking-wider mb-2"
+                      style={{ color: theme.textMuted }}
+                    >
+                      Select Size
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {activeProduct.availableSizes.map((sz) => (
+                        <button
+                          key={sz}
+                          onClick={() => setModalSize(sz)}
+                          className="px-3.5 py-2 rounded-xl text-xs font-extrabold border"
+                          style={
+                            modalSize === sz
+                              ? {
+                                  backgroundColor: theme.accent,
+                                  color: theme.accentText,
+                                  borderColor: theme.accent,
+                                }
+                              : {
+                                  backgroundColor: theme.surface,
+                                  color: theme.text,
+                                  borderColor: theme.border,
+                                }
+                          }
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Wash Care Guide */}
+                  <div
+                    className="p-3.5 rounded-2xl border space-y-1.5"
+                    style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+                  >
+                    <p className="text-xs font-bold uppercase tracking-wider" style={{ color: theme.accent }}>
+                      Garment &amp; Wash Care
+                    </p>
+                    <ul className="text-xs space-y-1 list-disc pl-4" style={{ color: theme.textMuted }}>
+                      {activeProduct.washCare.map((tip) => (
+                        <li key={tip}>{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    addToCart(activeProduct, modalSize);
+                    closeProductModal();
+                  }}
+                  className="w-full py-3.5 rounded-2xl text-sm font-black flex items-center justify-center gap-2 transition-transform active:scale-98"
+                  style={{
+                    backgroundColor: theme.accent,
+                    color: theme.accentText,
+                    boxShadow: theme.shadow,
+                  }}
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>
+                    Add {activeProduct.sku} ({modalSize}) — ${activeProduct.price.toFixed(2)}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Slide-Over Shopping Cart Drawer */}
+      {cartOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.65)' }}
+          onClick={() => setCartOpen(false)}
+        >
+          <div
+            className="w-full max-w-md h-full border-l flex flex-col justify-between"
+            style={{
+              backgroundColor: theme.bg,
+              borderColor: theme.border,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="p-5 border-b flex items-center justify-between"
+              style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+            >
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5" style={{ color: theme.accent }} />
+                <h2 className="text-base font-black">Your Bag ({totalCartCount})</h2>
+              </div>
+              <button
+                onClick={() => setCartOpen(false)}
+                className="p-2 rounded-xl border"
+                style={{ backgroundColor: theme.bg, borderColor: theme.border }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {cartItems.length === 0 ? (
+                <div className="text-center py-12 space-y-2">
+                  <p className="font-bold">Your cart is currently empty.</p>
+                  <p className="text-xs" style={{ color: theme.textMuted }}>
+                    Browse any TVS-XXXX model and click + Add to begin.
+                  </p>
+                </div>
+              ) : (
+                cartItems.map((item) => (
+                  <div
+                    key={`${item.sku}-${item.size}`}
+                    className="p-3 rounded-2xl border flex gap-3 items-center"
+                    style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="w-16 h-20 rounded-xl object-cover shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <span
+                        className="text-[10px] font-black"
+                        style={{ color: theme.accent }}
+                      >
+                        {item.sku} • Size {item.size}
+                      </span>
+                      <p className="text-xs font-bold truncate">{item.title}</p>
+                      <p className="text-xs font-extrabold mt-1">
+                        ${(item.price * item.quantity).toFixed(2)}
+                      </p>
+
+                      <div className="flex items-center justify-between mt-2">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => updateQty(item.sku, item.size, -1)}
+                            className="p-1 rounded-lg border"
+                            style={{ borderColor: theme.border }}
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <span className="text-xs font-bold px-1.5">{item.quantity}</span>
+                          <button
+                            onClick={() => updateQty(item.sku, item.size, 1)}
+                            className="p-1 rounded-lg border"
+                            style={{ borderColor: theme.border }}
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
+                        <button
+                          onClick={() => removeItem(item.sku, item.size)}
+                          className="p-1.5 rounded-lg"
+                          style={{ color: theme.textMuted }}
+                          aria-label="Remove item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {cartItems.length > 0 && (
+              <div
+                className="p-5 border-t space-y-4"
+                style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+              >
+                {/* Promo Code Box */}
+                <form onSubmit={handleApplyPromo} className="space-y-1.5">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value)}
+                      placeholder="Promo code (TEE10 or TVS1000)"
+                      className="flex-1 px-3 py-2 rounded-xl text-xs border focus:outline-none"
+                      style={{
+                        backgroundColor: theme.bg,
+                        color: theme.text,
+                        borderColor: theme.border,
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold border"
+                      style={{
+                        backgroundColor: theme.bg,
+                        color: theme.text,
+                        borderColor: theme.border,
+                      }}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {promoMessage && (
+                    <p className="text-[11px]" style={{ color: theme.accent }}>
+                      {promoMessage}
+                    </p>
+                  )}
+                </form>
+
+                {/* Totals */}
+                <div className="space-y-1 text-xs">
+                  <div className="flex justify-between">
+                    <span style={{ color: theme.textMuted }}>Subtotal</span>
+                    <span className="font-bold">${subtotal.toFixed(2)}</span>
+                  </div>
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between" style={{ color: theme.accent }}>
+                      <span>Discount ({appliedPromo.code})</span>
+                      <span className="font-bold">-${discountAmount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm font-black pt-1 border-t" style={{ borderColor: theme.border }}>
+                    <span>Total</span>
+                    <span style={{ color: theme.accent }}>${grandTotal.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setCartOpen(false);
+                    setCheckoutOpen(true);
+                  }}
+                  className="w-full py-3 rounded-2xl text-xs sm:text-sm font-black flex items-center justify-center gap-2"
+                  style={{ backgroundColor: theme.accent, color: theme.accentText }}
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>Proceed to Card Checkout</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Card Checkout Modal (Visa / Mastercard / Amex Simulation) */}
+      {checkoutOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.72)' }}
+          onClick={() => setCheckoutOpen(false)}
+        >
+          <form
+            onSubmit={handleCompletePayment}
+            className="w-full max-w-md rounded-3xl border p-6 space-y-4"
+            style={{
+              backgroundColor: theme.bg,
+              borderColor: theme.border,
+              boxShadow: theme.shadow,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5" style={{ color: theme.accent }} />
+                <h2 className="text-lg font-black">Card Checkout</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckoutOpen(false)}
+                className="p-1.5 rounded-xl border"
+                style={{ borderColor: theme.border }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Card Network Selector */}
+            <div className="grid grid-cols-3 gap-2">
+              {['Visa', 'Mastercard', 'Amex'].map((brand) => (
+                <button
+                  type="button"
+                  key={brand}
+                  onClick={() => setCardBrand(brand)}
+                  className="py-2 rounded-xl text-xs font-extrabold border"
+                  style={
+                    cardBrand === brand
+                      ? {
+                          backgroundColor: theme.accent,
+                          color: theme.accentText,
+                          borderColor: theme.accent,
+                        }
+                      : {
+                          backgroundColor: theme.surface,
+                          color: theme.text,
+                          borderColor: theme.border,
+                        }
+                  }
+                >
+                  {brand}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold mb-1" style={{ color: theme.textMuted }}>
+                  Receipt Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border focus:outline-none"
+                  style={{
+                    backgroundColor: theme.surface,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold mb-1" style={{ color: theme.textMuted }}>
+                  Test Card Number ({cardBrand})
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={cardNumber}
+                  onChange={(e) => setCardNumber(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border font-mono focus:outline-none"
+                  style={{
+                    backgroundColor: theme.surface,
+                    color: theme.text,
+                    borderColor: theme.border,
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1" style={{ color: theme.textMuted }}>
+                    Expiry
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={cardExpiry}
+                    onChange={(e) => setCardExpiry(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border font-mono focus:outline-none"
+                    style={{
+                      backgroundColor: theme.surface,
+                      color: theme.text,
+                      borderColor: theme.border,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1" style={{ color: theme.textMuted }}>
+                    CVC
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={cardCvc}
+                    onChange={(e) => setCardCvc(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border font-mono focus:outline-none"
+                    style={{
+                      backgroundColor: theme.surface,
+                      color: theme.text,
+                      borderColor: theme.border,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 rounded-2xl text-sm font-black"
+              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+            >
+              Pay ${grandTotal.toFixed(2)} Now
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Instant Order Receipt Modal */}
+      {receipt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.72)' }}
+          onClick={() => setReceipt(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border p-6 space-y-4"
+            style={{
+              backgroundColor: theme.bg,
+              borderColor: theme.border,
+              boxShadow: theme.shadow,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Receipt className="w-5 h-5" style={{ color: theme.accent }} />
+                <h2 className="text-lg font-black">Order Confirmed</h2>
+              </div>
+              <button
+                onClick={() => setReceipt(null)}
+                className="p-1.5 rounded-xl border"
+                style={{ borderColor: theme.border }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div
+              className="p-4 rounded-2xl border space-y-2 text-xs"
+              style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+            >
+              <div className="flex justify-between">
+                <span style={{ color: theme.textMuted }}>Receipt ID</span>
+                <span className="font-black" style={{ color: theme.accent }}>
+                  {receipt.receiptId}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span style={{ color: theme.textMuted }}>Payment Method</span>
+                <span className="font-bold">
+                  {receipt.cardBrand} •••• {receipt.last4}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span style={{ color: theme.textMuted }}>Sent To</span>
+                <span className="font-bold">{receipt.email}</span>
+              </div>
+              <div className="flex justify-between">
+                <span style={{ color: theme.textMuted }}>Date</span>
+                <span>{receipt.timestamp}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              {receipt.items.map((it) => (
+                <div key={`${it.sku}-${it.size}`} className="flex justify-between">
+                  <span>
+                    {it.sku} — {it.title} ({it.size} × {it.quantity})
+                  </span>
+                  <span className="font-bold">
+                    ${(it.price * it.quantity).toFixed(2)}
+                  </span>
+                </div>
+              ))}
+              {receipt.discountAmount > 0 && (
+                <div className="flex justify-between" style={{ color: theme.accent }}>
+                  <span>Promo ({receipt.promoCode})</span>
+                  <span>-${receipt.discountAmount.toFixed(2)}</span>
+                </div>
+              )}
+              <div
+                className="flex justify-between text-sm font-black pt-2 border-t"
+                style={{ borderColor: theme.border }}
+              >
+                <span>Total Paid</span>
+                <span style={{ color: theme.accent }}>${receipt.total.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setReceipt(null)}
+              className="w-full py-3 rounded-2xl text-xs sm:text-sm font-black"
+              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+            >
+              Continue Exploring TVS-1000
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
